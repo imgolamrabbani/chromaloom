@@ -28,6 +28,11 @@ function createZip(cwd, outZipPath, targets = ['.']) {
 }
 
 async function main() {
+  const pkg = JSON.parse(
+    await fs.readFile(path.join(appRoot, 'package.json'), 'utf8')
+  );
+  const ver = pkg.version || '1.0.0';
+
   await fs.mkdir(outDir, { recursive: true });
   await fs.rm(stagingRoot, { recursive: true, force: true });
 
@@ -41,7 +46,7 @@ async function main() {
     path.join(appRoot, 'manifest.edge-chrome.json'),
     path.join(edgeStage, 'manifest.json')
   );
-  const edgeZip = path.join(outDir, 'chromaloom-edge-chrome-1.0.0.zip');
+  const edgeZip = path.join(outDir, `chromaloom-edge-chrome-${ver}.zip`);
   await fs.rm(edgeZip, { force: true });
   createZip(edgeStage, edgeZip);
 
@@ -51,7 +56,7 @@ async function main() {
     path.join(appRoot, 'manifest.firefox.json'),
     path.join(firefoxStage, 'manifest.json')
   );
-  const firefoxZip = path.join(outDir, 'chromaloom-firefox-1.0.0.zip');
+  const firefoxZip = path.join(outDir, `chromaloom-firefox-${ver}.zip`);
   await fs.rm(firefoxZip, { force: true });
   createZip(firefoxStage, firefoxZip);
 
@@ -66,6 +71,8 @@ async function main() {
     'manifest.edge-chrome.json',
     'manifest.firefox.json',
     'BUILD.md',
+    'CHANGELOG.md',
+    'README.md',
     'LICENSE',
   ];
   for (const f of filesToCopy) {
@@ -73,13 +80,13 @@ async function main() {
     try {
       await fs.copyFile(src, path.join(sourceStage, f));
     } catch {
-      // Optional lockfile fallback
+      // Optional file fallback
     }
   }
   for (const d of ['src', 'scripts', 'public', 'test']) {
     await copyDir(path.join(appRoot, d), path.join(sourceStage, d));
   }
-  const sourceZip = path.join(outDir, 'chromaloom-firefox-source-1.0.0.zip');
+  const sourceZip = path.join(outDir, `chromaloom-firefox-source-${ver}.zip`);
   await fs.rm(sourceZip, { force: true });
   createZip(sourceStage, sourceZip);
 

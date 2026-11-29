@@ -5,6 +5,7 @@ import {
   rgbToHex,
   rgbToOklch,
 } from '../src/core/colorEngine';
+import { simulateAllCvd, simulateCvd } from '../src/core/colorMath';
 import { ColorHistoryStore } from '../src/core/historyStore';
 import { aggregateScannedColors } from '../src/core/pageScanner';
 import { createMemoryStorageAdapter } from '../src/licensing';
@@ -62,5 +63,46 @@ describe('Core: pageScanner & historyStore', () => {
     expect(list[0].hex).toBe('#112233');
     await store.clear();
     expect(await store.list()).toHaveLength(0);
+  });
+});
+
+describe('Core: colorMath (Color Vision Deficiency Simulator)', () => {
+  it('preserves grayscale invariance across Protanopia, Deuteranopia, Tritanopia, and Achromatopsia', () => {
+    const midGray = { r: 128, g: 128, b: 128, a: 1 };
+    const results = simulateAllCvd(midGray);
+    expect(results).toHaveLength(4);
+    for (const entry of results) {
+      expect(Math.abs(entry.rgb.r - 128)).toBeLessThanOrEqual(1);
+      expect(Math.abs(entry.rgb.g - 128)).toBeLessThanOrEqual(1);
+      expect(Math.abs(entry.rgb.b - 128)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('produces clamped [0, 255] distinct CVD outputs on saturated red, green, and blue', () => {
+    const pureRed = { r: 255, g: 0, b: 0, a: 1 };
+    const pureGreen = { r: 0, g: 255, b: 0, a: 1 };
+    const pureBlue = { r: 0, g: 0, b: 255, a: 1 };
+
+    for (const sample of [pureRed, pureGreen, pureBlue]) {
+      const sims = simulateAllCvd(sample);
+      for (const s of sims) {
+        expect(s.rgb.r).toBeGreaterThanOrEqual(0);
+        expect(s.rgb.r).toBeLessThanOrEqual(255);
+        expect(s.rgb.g).toBeGreaterThanOrEqual(0);
+        expect(s.rgb.g).toBeLessThanOrEqual(255);
+        expect(s.rgb.b).toBeGreaterThanOrEqual(0);
+        expect(s.rgb.b).toBeLessThanOrEqual(255);
+        expect(s.hex).toMatch(/^#[0-9A-F]{6}$/);
+      }
+    }
+
+    const redSims = simulateAllCvd(pureRed);
+    const uniqueRedHexes = new Set(redSims.map((s) => s.hex));
+    expect(uniqueRedHexes.size).toBe(4);
+
+    // Achromatopsia produces equal R=G=B channels
+    const achro = simulateCvd({ r: 14, g: 165, b: 233, a: 1 }, 'achromatopsia');
+    expect(achro.r).toBe(achro.g);
+    expect(achro.g).toBe(achro.b);
   });
 });

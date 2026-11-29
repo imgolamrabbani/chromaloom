@@ -76,3 +76,20 @@ Verified all 3 `ProFeatureId` capabilities are enforced via `FeatureGate`:
 ## Final Gatekeeper Verdict
 
 **APPROVED FOR SUBMISSION (Edge Add-ons, Firefox AMO & Chrome Web Store).** Product #4 (**ChromaLoom** v1.0.0) passed 100% of automated QA, Pro feature gating, minimal-permission MV3 manifests, AMO reproducible-source packaging, 8 PNG store assets, and storefront checks with **0 defects**.
+
+---
+
+## Cycle 13 Audit Addendum — ChromaLoom `v1.1.0` (Color Vision Deficiency / Colorblindness Simulator)
+
+**Date:** 2026-11-29  
+**Artifacts Audited:** `chromaloom-edge-chrome-1.1.0.zip`, `chromaloom-firefox-1.1.0.zip`, `chromaloom-firefox-source-1.1.0.zip`  
+**Verdict:** **PASS (0 Defects)**
+
+- **Typecheck & Automated Tests (`products/chromaloom/app/`):**
+  - `npm run typecheck` (`tsc --noEmit`): **0 errors** (`strict: true`).
+  - `npm test` (Vitest v3.2.7): **3/3 test files passed, 26/26 tests passed** (`licensing.test.ts`: 16, `core.test.ts`: 6 including Viénot/Machado Protanopia/Deuteranopia/Tritanopia/Achromatopsia CVD simulation tests, `pro.test.ts`: 4) in 478ms.
+  - Static scan on `app/src/core/colorMath.ts` and `app/src/popup/App.tsx`: **0** stubs / `TODO:` / `FIXME:` / `console.log` / `eval` / `new Function`.
+- **Release Zips & MV3 Policy (`products/chromaloom/dist-packages/`):**
+  - `chromaloom-edge-chrome-1.1.0.zip` (`103 KB`): `manifest_version: 3`, `version: "1.1.0"`, `service_worker`, minimal permissions ONLY `["activeTab", "scripting", "storage", "clipboardWrite"]` (zero `<all_urls>`, zero `cookies`, zero `host_permissions`).
+  - `chromaloom-firefox-1.1.0.zip` (`103 KB`): `manifest_version: 3`, `version: "1.1.0"`, `background.scripts`, `browser_specific_settings.gecko.id: "chromaloom@caliberhttp.dev"`, identical minimal permissions.
+  - `chromaloom-firefox-source-1.1.0.zip` (`78 KB`, 45 files): includes `BUILD.md`, `package.json`, `package-lock.json`, and **0** `node_modules/`.

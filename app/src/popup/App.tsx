@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { copyTextReliable } from '../core/clipboard';
 import { parseColor } from '../core/colorEngine';
+import { simulateAllCvd } from '../core/colorMath';
 import { ColorHistoryStore } from '../core/historyStore';
 import {
   aggregateScannedColors,
@@ -113,6 +114,11 @@ export const App: React.FC = () => {
   const parsed = useMemo(
     () => parseColor(activeHex) ?? parseColor('#0EA5E9')!,
     [activeHex]
+  );
+
+  const cvdSwatches = useMemo(
+    () => simulateAllCvd(parsed.rgb),
+    [parsed.rgb]
   );
 
   const contrastResult = useMemo(() => {
@@ -405,6 +411,52 @@ export const App: React.FC = () => {
                 </button>
               </div>
             ))}
+
+            <div className="card" style={{ marginTop: 10 }}>
+              <div className="muted" style={{ marginBottom: 6, fontWeight: 600 }}>
+                Colorblind Preview (Click to Copy)
+              </div>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(4, 1fr)',
+                  gap: 6,
+                }}
+              >
+                {cvdSwatches.map((s) => (
+                  <button
+                    key={s.mode}
+                    className="btn"
+                    style={{
+                      padding: 4,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 3,
+                    }}
+                    title={`${s.label}: ${s.hex}`}
+                    onClick={() => void handleCopy(s.hex)}
+                  >
+                    <span
+                      style={{
+                        width: '100%',
+                        height: 22,
+                        borderRadius: 4,
+                        background: s.hex,
+                        border: '1px solid var(--border)',
+                        display: 'block',
+                      }}
+                    />
+                    <span style={{ fontSize: 10, fontWeight: 600 }}>
+                      {s.label.slice(0, 6)}
+                    </span>
+                    <span className="muted" style={{ fontSize: 9 }}>
+                      {s.hex}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <div className="row" style={{ justifyContent: 'space-between', margin: '10px 0 6px' }}>
               <strong>Recent History ({history.length})</strong>
